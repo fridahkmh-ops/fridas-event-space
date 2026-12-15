@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frida's Event Space</title>
+<style>
+:root{--ink:#172b3b;--muted:#687785;--line:#e4e9ed;--bg:#f5f7f9;--white:#fff;--accent:#dce8ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--ink);color:white;padding:28px max(20px,calc((100% - 1050px)/2))}
+.brand{font-size:12px;letter-spacing:.18em;opacity:.75}.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}.hero h1{font-size:clamp(25px,5vw,38px);line-height:1.1;margin:12px 0 8px}.hero p{margin:0;color:#d5e0e7}.pill{border:1px solid #718391;border-radius:99px;padding:6px 12px;font-size:12px}
+main{max-width:1050px;margin:26px auto;padding:0 18px 50px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.stat,.panel,.event{background:white;border:1px solid var(--line);border-radius:16px}.stat{padding:16px}.stat b{display:block;font-size:26px}.stat span{color:var(--muted);font-size:13px}.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.panel{padding:20px}.panel h2{font-size:17px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 15px}textarea,input,select{width:100%;border:1px solid #d7dfe5;border-radius:10px;padding:12px;font:inherit;color:var(--ink);background:white}textarea{min-height:135px;resize:vertical}button{border:0;border-radius:10px;padding:11px 15px;background:var(--ink);color:white;font:600 14px inherit;cursor:pointer}button.secondary{background:#edf2f5;color:var(--ink)}button.danger{background:#fff0f0;color:#9b3030}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.hint{font-size:12px;color:var(--muted);margin-top:10px}.event-list{display:grid;gap:12px}.event{padding:16px}.event-top{display:flex;justify-content:space-between;gap:12px;align-items:start}.event h3{margin:0 0 4px;font-size:17px}.meta{font-size:13px;color:var(--muted)}.status{font-size:11px;border-radius:99px;padding:4px 9px;background:#edf4ef;color:#27623c;white-space:nowrap}.rundown{margin:15px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}.rundown li{display:grid;grid-template-columns:76px 1fr auto;gap:10px;padding:9px 0;border-bottom:1px solid #eef1f3;font-size:13px}.rundown time{font-weight:650}.rundown button{padding:4px 7px;font-size:11px}.empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed #cbd5dc;border-radius:12px}.event-tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.event-tools button{font-size:12px;padding:8px 10px}.small{font-size:12px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:12px}.stat b{font-size:21px}}
+@media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}}
+</style>
+</head>
+<body>
+<header><div class="brand">PERSONAL EVENT MANAGEMENT</div><div class="hero"><div><h1>Frida's Event Space</h1><p>Plan · Organize · Manage · Achieve</p></div><span class="pill">PERSONAL DASHBOARD</span></div></header>
+<main>
+<section class="stats">
+ <div class="stat"><b id="total">0</b><span>Total acara</span></div>
+ <div class="stat"><b id="upcoming">0</b><span>Akan datang</span></div>
+ <div class="stat"><b id="done">0</b><span>Selesai</span></div>
+</section>
+<div class="layout">
+<section class="panel">
+ <h2>Tambah acara lewat teks</h2><p class="sub">Tulis seperti sedang mengirim pesan. Sistem akan mengambil nama acara, tanggal, waktu, lokasi, dan rundown.</p>
+ <textarea id="prompt" placeholder="Contoh: Tambahkan acara Weekly Meeting Quria pada 20 Desember 2026 pukul 19.00 WIB melalui Google Meet. Rundown: pembukaan, evaluasi konten, pembahasan program kerja, diskusi, penutup."></textarea>
+ <div class="actions"><button id="parseBtn">Buat acara dari teks</button><button class="secondary" id="clearBtn">Bersihkan</button></div>
+ <p class="hint">Tips: tulis tanggal dengan format “20 Desember 2026” agar mudah dikenali. Setelah dibuat, kamu bisa mengedit detail acara dan rundown.</p>
+ <div id="notice" class="hint" aria-live="polite"></div>
+</section>
+<section class="panel">
+ <h2>Petunjuk penggunaan</h2><p class="sub">Versi prototipe awal</p>
+ <ol class="small" style="padding-left:19px;line-height:1.8">
+  <li>Masukkan informasi acara di kotak teks.</li>
+  <li>Klik “Buat acara dari teks”.</li>
+  <li>Periksa hasilnya, lalu edit jika ada yang perlu diperbaiki.</li>
+  <li>Data tersimpan di browser/perangkat ini.</li>
+ </ol>
+ <div style="background:#f1f5f7;border-radius:12px;padding:12px;font-size:12px;color:#536473">Catatan: ini prototipe lokal. Agar orang lain bisa membuka tautan publik yang sama dan melihat perubahan terbaru dari perangkat mereka, tahap berikutnya memerlukan hosting serta database online.</div>
+</section>
+</div>
+<section style="margin-top:20px">
+ <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px;flex-wrap:wrap"><div><h2 style="margin:0">Daftar acara</h2><div class="sub" style="margin:3px 0 0">Semua kegiatan yang kamu masukkan</div></div><button class="secondary" id="exportBtn">Ekspor data</button></div>
+ <div id="events" class="event-list"></div>
+</section>
+</main><footer>FRIDA'S EVENT SPACE · Personal event dashboard</footer>
+<script>
+const KEY='frida_event_space_v1';
+let events=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=id=>document.getElementById(id);
+const months={januari:0,februari:1,maret:2,april:3,mei:4,juni:5,juli:6,agustus:7,september:8,oktober:9,november:10,desember:11};
+function save(){localStorage.setItem(KEY,JSON.stringify(events));render()}
+function dateFromText(s){
+ let m=s.match(/\b(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})/i);
+ if(m)return new Date(+m[3],months[m[2].toLowerCase()],+m[1]).toISOString().slice(0,10);
+ let iso=s.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);return iso?iso[0]:'';
+}
+function extract(){
+ const raw=$('prompt').value.trim();if(!raw){$('notice').textContent='Tulis informasi acara terlebih dahulu.';return}
+ const lines=raw.split(/\n|[.!?]\s+/).map(x=>x.trim()).filter(Boolean);
+ const date=dateFromText(raw);
+ const tm=raw.match(/\b(?:pukul|jam)\s*(\d{1,2})(?:[.:](\d{2}))?/i);
+ const time=tm?String(tm[1]).padStart(2,'0')+':'+String(tm[2]||'00').padStart(2,'0'):'';
+ const loc=(raw.match(/(?:melalui|di|lokasi)\s+([^,.]+)/i)||[])[1]||'';
+ let name=(raw.match(/(?:acara|kegiatan)\s+(.+?)\s+(?:pada|tanggal|di|pukul|jam)\b/i)||[])[1];
+ if(!name)name=lines[0].replace(/^(tambahkan|buat|jadwalkan)\s+(?:acara\s+)?/i,'').slice(0,65);
+ let rundown=[];
+ const rm=raw.match(/rundown\s*:\s*(.+)$/i);
+ if(rm)rundown=rm[1].split(/\s*,\s*|\s+dan\s+/i).map(x=>x.trim()).filter(Boolean).map((x,i)=>({time:'',title:x.replace(/[.]$/,'')}));
+ if(!rundown.length)rundown=[{time:time,title:'Kegiatan utama'}];
+ events.unshift({id:Date.now(),name:name||'Acara baru',date,time,location:loc.trim(),status:'Akan datang',rundown});
+ save();$('notice').textContent='Acara berhasil disusun. Silakan periksa dan edit detailnya.';$('prompt').value='';
+}
+function fmt(d){if(!d)return'Belum ditentukan';return new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}
+function render(){
+ $('total').textContent=events.length;$('upcoming').textContent=events.filter(e=>e.status!=='Selesai').length;$('done').textContent=events.filter(e=>e.status==='Selesai').length;
+ const root=$('events');root.innerHTML='';
+ if(!events.length){root.innerHTML='<div class="empty">Belum ada acara. Tambahkan acara pertamamu melalui kotak teks di atas.</div>';return}
+ events.forEach(e=>{
+  const card=document.createElement('article');card.className='event';
+  const top=document.createElement('div');top.className='event-top';
+  const info=document.createElement('div');const h=document.createElement('h3');h.textContent=e.name;const meta=document.createElement('div');meta.className='meta';meta.textContent=fmt(e.date)+' · '+(e.time||'Waktu belum ditentukan')+' · '+(e.location||'Lokasi belum ditentukan');info.append(h,meta);
+  const status=document.createElement('span');status.className='status';status.textContent=e.status;top.append(info,status);card.append(top);
+  const list=document.createElement('ul');list.className='rundown';
+  e.rundown.forEach((r,i)=>{const li=document.createElement('li');const t=document.createElement('time');t.textContent=r.time||'—';const span=document.createElement('span');span.textContent=r.title;const del=document.createElement('button');del.className='danger';del.textContent='Hapus';del.onclick=()=>{e.rundown.splice(i,1);save()};li.append(t,span,del);list.append(li)});
+  card.append(list);
+  const tools=document.createElement('div');tools.className='event-tools';
+  const edit=document.createElement('button');edit.className='secondary';edit.textContent='Edit detail';edit.onclick=()=>editEvent(e.id);
+  const add=document.createElement('button');add.className='secondary';add.textContent='+ Tambah rundown';add.onclick=()=>{const title=prompt('Nama kegiatan rundown:');if(title){const time=prompt('Waktu (contoh 19:30), boleh dikosongkan:')||'';e.rundown.push({time,title});save()}};
+  const done=document.createElement('button');done.className='secondary';done.textContent=e.status==='Selesai'?'Tandai akan datang':'Tandai selesai';done.onclick=()=>{e.status=e.status==='Selesai'?'Akan datang':'Selesai';save()};
+  const del=document.createElement('button');del.className='danger';del.textContent='Hapus acara';del.onclick=()=>{if(confirm('Hapus acara ini?')){events=events.filter(x=>x.id!==e.id);save()}};
+  tools.append(edit,add,done,del);card.append(tools);root.append(card);
+ });
+}
+function editEvent(id){const e=events.find(x=>x.id===id);if(!e)return;
+ const name=prompt('Nama acara:',e.name);if(name===null)return;
+ const date=prompt('Tanggal (YYYY-MM-DD):',e.date||'');if(date===null)return;
+ const time=prompt('Waktu (HH:MM):',e.time||'');if(time===null)return;
+ const location=prompt('Lokasi/platform:',e.location||'');if(location===null)return;
+ e.name=name.trim()||e.name;e.date=date;e.time=time;e.location=location;save();
+}
+$('parseBtn').onclick=extract;$('clearBtn').onclick=()=>{$('prompt').value='';$('notice').textContent=''};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(events,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fridas-event-space-data.json';a.click();URL.revokeObjectURL(a.href)};
+render();
+</script>
+</body></html>
